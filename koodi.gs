@@ -1,3 +1,4 @@
+// Aseta false, jos haluat testata sähköpostien muodostuksen ilman lähetystä.
 const SEND_EMAILS = true
 
 const jasenMaksuSaate = 'Karjalohjan urheilijat ry:n jäsenmaksu vuodelle {0}'
@@ -22,6 +23,12 @@ function Test()
 
 }
 
+/**
+ * Tuo tapahtumien osallistujalistat (CSV) Drive-kansiosta taulukkoon.
+ *
+ * Jokainen tiedosto käsitellään vain kerran: käsitellyt file-id:t kirjataan
+ * nimettyyn alueeseen `ImportedFiles`.
+ */
 function importEvents() {
   let folder = getFolder_(eventsFolder)
   let cvsFiles = folder.getFilesByType(MimeType.CSV);
@@ -47,8 +54,14 @@ function importEvents() {
   writeArrayToEndOfRange(filesProcessed, 'ImportedFiles')
 }
 
-function processEventCsv(csvFile, hasHeader = false)
-{
+/**
+ * Luo uuden tapahtumasivun `<template>`-pohjasta ja kirjoittaa CSV-datan sinne.
+ *
+ * @param {GoogleAppsScript.Drive.File} csvFile
+ * @param {boolean} hasHeader Poistetaanko ensimmäinen rivi datasta.
+ * @returns {boolean} true jos käsittely onnistui.
+ */
+function processEventCsv(csvFile, hasHeader = false) {
   try {
 
     // Parses CSV file into data array.
@@ -83,6 +96,10 @@ function processEventCsv(csvFile, hasHeader = false)
   }
 }
 
+/**
+ * Lukee Gmailista uudet jäsenhakemukset ja lisää puuttuvat henkilöt
+ * jäsenrekisteriin (`JasenTaulukko`).
+ */
 function checkNewMembers() {
   var members = GmailApp.search('ilmoitan [Karlu] Contacts - new submission').map(function(item) { return item.getMessages()[0].getPlainBody()})
  
@@ -101,12 +118,11 @@ function checkNewMembers() {
     let phone = getBetween(members[i], 'Puhelinnumero:', 'Jäsenyyden hallintaan käytettävä sähköposti:')
     let email = getBetween(members[i], 'sähköposti:', 'Huoltajan')
 
-/*
-    Ilmoitan perhejäsenyyden 4
-    Ilmoitan itseni jäseneksi 1
-    Ilmoitan jäseneksi alle 2
-    Ilmoitan itseni kannatusjäseneksi 3
-*/
+    // Lomaketekstin avainsanat -> jäsenluokka.
+    // Ilmoitan perhejäsenyyden 4
+    // Ilmoitan itseni jäseneksi 1
+    // Ilmoitan jäseneksi alle 2
+    // Ilmoitan itseni kannatusjäseneksi 3
     
     var jasentyyppi = 0
     if (members[i].indexOf('perhejäsenyyden') != -1)
@@ -117,9 +133,6 @@ function checkNewMembers() {
       jasentyyppi = 2
     else if (members[i].indexOf('itseni kannatusjäseneksi') != -1)
       jasentyyppi = 3
-    
-    let hinta = 0
-    let selite = ""
     
     let kokonimi = etunimi + ' ' + sukunimi
     let alreadyJasen = (nimiluettelo.indexOf(kokonimi) == -1) ? false : true
@@ -142,8 +155,10 @@ function checkNewMembers() {
   //spr.getRange('Members').setValues(jasenluettelo)
 }
 
-function LuoLaskut()
-{
+/**
+ * Luo laskurivit aktiivisen Laskut-välilehden syötealueen perusteella.
+ */
+function LuoLaskut() {
   const subjectAlue = 'B2'
   const osallistujaAlue = 'B9:B49'
   const hintaAlue = 'E9:E49'
@@ -333,8 +348,10 @@ function createMemberBills()
 
 
 
-function importCsv_OP()
-{
+/**
+ * Tuo OP:n CSV-tiliotteet ja lisää vain aiemmin käsittelemättömät tiedostot.
+ */
+function importCsv_OP() {
   let folder = getFolder_(tilioteFolder)
 
   let cvsFiles = folder.getFilesByType(MimeType.CSV);
@@ -400,8 +417,10 @@ function processCsv_(csvFile, hasHeader = true) {
   }
 }
 
-function checkPayments()
-{
+/**
+ * Päivittää Bills-rivien maksutilan viitetietojen perusteella.
+ */
+function checkPayments() {
   importCsv_OP()
 
   shrinkNRToValues('Bills')
@@ -428,8 +447,10 @@ function checkPayments()
 }
 
 
-function sendEmails()
-{
+/**
+ * Lähettää nimetyllä alueella `Lähtevät` olevat lähettämättömät viestit.
+ */
+function sendEmails() {
   unsent = SpreadsheetApp.getActive().getRangeByName('Lähtevät').getValues().filter(function(row)  { return row[3] == 0 && row[0] != '' })
 
   var confirm = Browser.msgBox('Haluatko varmasti lähettää lähettämättömät laskut ('+unsent.length+'kpl)?', Browser.Buttons.YES_NO); 
@@ -448,8 +469,10 @@ function sendEmails()
   SpreadsheetApp.getActive().getRangeByName('Lähtevät').setValues(values)
 }
 
-function createEmails()
-{
+/**
+ * Muodostaa laskusähköpostit `Bills`-datasta nimettyyn alueeseen `Lähtevät`.
+ */
+function createEmails() {
   var lastCreated = getFirstEmptyRowFromRange('Bills')
 
   var laskuTiedot = SpreadsheetApp.getActive().getRangeByName('LaskuTiedot').getValues()
@@ -458,7 +481,8 @@ function createEmails()
   let colViite = getColumn(laskuTiedot, "Viite") 
   let colVVK = getColumn(laskuTiedot, "VVK") 
 
-  //JäsenNro	Nimi	Email	Selite	Saate	Hinta	Eräpäivä	Lähetetty	Maksanut	Maksamatta
+  // Bills-taulukon sarakkeet (otsikkorivi):
+  // JäsenNro | Nimi | Email | Selite | Saate | Hinta | Eräpäivä | Lähetetty | Maksanut | Maksamatta
   let colNimi = getColumn(bills, "Nimi")
   let colSelite = getColumn(bills, "Selite")
   let colSaate = getColumn(bills, "Saate")
@@ -637,7 +661,6 @@ function sendCards()
   }
   SpreadsheetApp.getActive().getRangeByName('JäsenkorttiData').setValues(names)
 }
-
 
 
 

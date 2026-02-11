@@ -1,3 +1,4 @@
+/** Kirjoittaa debug-viestin `log`-nimetyn alueen loppuun. */
 function db(value)
 {
   writeToEndOfRange(value,  'log')
@@ -21,6 +22,11 @@ function getBetween(str, after, before)
 }
 
 
+/**
+ * Muuntaa 2D-taulukon (otsikkorivi + data) avain-arvo-rakenteeksi.
+ *
+ * Esim. [[A,B],[1,2]] -> {A:[1], B:[2]}
+ */
 function transposeToDict(array)
 {
   let temp = array[0].map((_, colIndex) => array.map(row => row[colIndex]));
@@ -32,6 +38,9 @@ function transposeToDict(array)
   return output
 }
 
+/**
+ * Muuntaa sarakepohjaisen olion takaisin 2D-taulukoksi.
+ */
 function dictToRange(dict)
 {
   var output = []
@@ -43,6 +52,7 @@ function dictToRange(dict)
   return output[0].map((_, colIndex) => output.map(row => row[colIndex]));
 }
 
+/** Hakee sarakkeen indeksin otsikkoriviltä. */
 function getColumn(values, columnName)
 {
   var col = 0
@@ -73,6 +83,7 @@ function row(values, col, rowName)
   return values[getRow(values, rowName)][col]
 }
 
+/** Poistaa merkkijonon alusta ylimääräiset nollat. */
 function removeLeadingZeros(str)
 {
   // Regex to remove leading
@@ -109,6 +120,9 @@ function expandNRToData(namedRange, data)
   ss.setNamedRange(namedRange,updateNR); 
 }
 
+/**
+ * Pienentää nimetyn alueen poistamalla lopusta täysin tyhjät rivit.
+ */
 function shrinkNRToValues(namedRange)
 {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -159,6 +173,7 @@ function setRowToNR(namedRange, row)
   }
 }
 
+/** Lisää useita rivejä nimetyn alueen loppuun. */
 function setRowsToNR(namedRange, rows)
 {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -183,6 +198,7 @@ function stringToHash(string) {
     return hash;
 }
 
+/** Lukee nimetyn alueen arvot ja suodattaa ne annetulla funktiolla. */
 function valuesFromRange(range, filterFunc) {
   return SpreadsheetApp.getActive().getRangeByName(range).getValues().filter(filterFunc)
 }
@@ -196,6 +212,7 @@ function writeToEndOfRange(value, range) {
   rng.setValues(values)
 }
 
+/** Kirjoittaa taulukon arvot nimetyn alueen ensimmäisestä tyhjästä rivistä alkaen. */
 function writeArrayToEndOfRange(value, range) {
   let row = getFirstEmptyRowFromRange(range)
   let rng = SpreadsheetApp.getActive().getRangeByName(range)
@@ -220,6 +237,7 @@ function findFromRange(range, str) {
   return (ct);
 }
 
+/** Kevyt placeholder-korvaus: {0}, {1}, ... */
 function strFormat(str, args)
 {
   return str.replace(/{(\d+)}/g, (match, index) => args[index])
@@ -283,6 +301,9 @@ function getApplicationFolder_() {
 
 
 
+/**
+ * Palauttaa aliansion nimellä tai luo sen, jos puuttuu.
+ */
 function getFolderByName_(folderName) {
 
   // Gets the Drive Folder of where the current spreadsheet is located.
@@ -313,6 +334,9 @@ function getFolderByName_(folderName) {
  * @param {object} sheet - Sheet to be converted as PDF
  * @param {string} pdfName - File name of the PDF being created
  * @return {file object} PDF file as a blob
+ */
+/**
+ * Luo annetusta sheetistä PDF-tiedoston Driveen.
  */
 function createPDF(ssId, sheet, pdfName) {
   const fr = 1, fc = 1, lc = 5, lr = 7;
@@ -358,6 +382,7 @@ function pad(num, size) {
     return num;
 }
 
+/** Luo virtuaaliviivakoodin annetusta laskudatasta. */
 function teeVVK(tiliN, summa, viite, eraPaiva)
 {
   let p = 4
@@ -369,6 +394,7 @@ function teeVVK(tiliN, summa, viite, eraPaiva)
   return p+p1+p2+p3+p4+p5
 }
 
+/** Luo suomalaisen viitenumeron lasku- ja jäsennumerosta. */
 function teeViite(lasku, jasenNro) {
    var pohja = ''+ lasku + '' + pad(jasenNro, 4)
  
